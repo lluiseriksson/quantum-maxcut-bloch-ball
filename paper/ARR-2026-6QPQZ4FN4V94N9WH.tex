@@ -58,7 +58,7 @@ In the high-alignment regime $c\sqrt{(1+t)/2} > 1 - \sqrt{1-c^2}$, our rank-$2$ 
 Second, by enforcing uniform Bloch shrinkage $c$ on all vertices (both matched and unmatched), we prove that the realized matching gain $\Delta_{\mathrm{eq}}(c,t) = E^*_{\mathrm{eq}}(c,t) - \frac{1 - c^2 t}{2}$ is algebraically nonnegative for all $c \in (0,1)$ and $t \in [-1,1]$.
 This eliminates the $\widetilde{S}_0/\widetilde{S}_1/\widetilde{S}_2$ edge partition, removes the dependence between random edge angles and unmatched-endpoint indicators in prior analyses, and yields a single-matching polynomial-time rounding algorithm with zero surrogate approximation error that prepares a pure tensor product of $1$- and $2$-qubit states.
 Third, exploiting an exact one-dimensional Gaussian angular density $p_s(t) = (1-s^2)^{3/2} g(st)$ with $g'(a) > 0$, we prove monotonicity of the Branch-1 excess integral $B_c(s)$ and instantiate the Pythagorean Bloch radius $c = 999/1049$ ($\sqrt{1-c^2} = 320/1049$, $t_{\mathrm{crit}} = 89/1369$).
-Combining a $100\%$ zero-float C99 \texttt{\_\_int128} one-dimensional certifier ($18$ contiguous segments, $0.082\,\mathrm{s}$) with an AST-audited rational Python verifier, $100$-bit \texttt{mpmath.iv} soundness checks, and a standalone \texttt{Init}-only Lean~4.36.0 formalization ($0$ \texttt{sorry}, $0$ \texttt{native\_decide}, $0$ Mathlib), we certify unconditionally across all $s \in [-1, 1/3)$:
+Combining a $100\%$ zero-float C99 \texttt{\_\_int128} one-dimensional certifier ($18$ contiguous segments, $0.082\,\mathrm{s}$, printed in full in Table~\ref{tab:certificate}) with an AST-audited rational Python verifier, $100$-bit \texttt{mpmath.iv} soundness checks, and a standalone \texttt{Init}-only Lean~4.36.0 formalization of all algebraic, matching-gain, M\"obius-endpoint, and integer-certificate-chain lemmas ($19$ audited theorems, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, $0$ Mathlib), we certify unconditionally across all $s \in [-1, 1/3)$:
 \begin{itemize}[nosep]
   \item $\alpha \ge \mathbf{0.61480}$ (exact value $0.61480910$, $\mu = 9/10$) under the Bakshi--Basu--Kothari--Li (\texttt{arXiv:2605.14994}) / Apte--Parekh--Sud (\texttt{arXiv:2506.03441}) integral matching polytope bound ($d = 1$), improving the standing $0.614277$ record by $+0.00053$;
   \item $\alpha \ge \mathbf{0.61184}$ (exact value $0.61185072$, $\mu = 879/1000$) under the Gribling--Sinjorgo--Sotirov (\texttt{arXiv:2504.11120}) $d = 14/15$ matching bound, improving the standing $0.611324$ record by $+0.00052$.
@@ -97,7 +97,7 @@ This paper improves both worst-case approximation ratios and closes a subtle pro
   \item \textbf{Exact Equal-Norm Two-Qubit Singlet Extremal Theorem (Theorem~\ref{thm:two-qubit}).} We determine the exact maximum of $\Tr(\hQMC \rho)$ over \emph{all} two-qubit density matrices $\rho \succeq 0$ with prescribed equal-length single-qubit Bloch vectors $\vec{r}_1 = c\hat{r}_1$, $\vec{r}_2 = c\hat{r}_2$. While the pure-state ansatz of \cite{ALMPS25} is optimal in the anti-aligned regime $c\sqrt{(1+t)/2} \le 1 - \sqrt{1-c^2}$ (Branch~2), a strictly superior \emph{rank-$2$ mixed state} supported on $\mathrm{span}\{\ket{\psi^-},\ket{00}\}$ attains $E^*_{\mathrm{eq}}(c,t) = 2(1 - c\sqrt{(1+t)/2})$ for all $c\sqrt{(1+t)/2} > 1 - \sqrt{1-c^2}$ (Branch~1), matched by the one-line operator dual $\hQMC \preceq 2I - (Z_1 + Z_2)$. We also show numerically via exact $4\times 4$ primal-dual SDPs that for unequal norms $r_1 \neq r_2$, the sixth Pauli marginal constraint $\Tr((X_1+X_2)\rho) = 0$ becomes active and penalizes radial variation, explaining why uniform sphere shrinkage $r_1 = r_2 = c$ is structurally favored (Remark~\ref{rem:unequal}).
   \item \textbf{Uniform-Marginal Pointwise-Realized Edmonds Reduction (Theorem~\ref{thm:matching}).} By assigning the same Bloch length $c$ to \emph{every} vertex (matched and unmatched), all unmatched edges incur energy $\frac{1 - c^2 t_{ij}}{2}$ identically regardless of endpoint matching status, eliminating the $\widetilde{S}_0/\widetilde{S}_1/\widetilde{S}_2$ decomposition and removing the correlation between random angles $t_{ij}$ and random unmatched-edge sets in \cite[Eqs.~(15)--(18)]{ALMPS25}. Crucially, we prove algebraically that the realized matching gain $\Delta_{\mathrm{eq}}(c,t) = E^*_{\mathrm{eq}}(c,t) - \frac{1-c^2 t}{2} \ge 0$ for all $t \in [-1,1]$, so applying \eqref{eq:edmonds} \emph{pointwise after sampling $g$} yields an exact single-matching polynomial-time algorithm with zero surrogate error. Spectral sampling (or conditional-expectation derandomization) of the rank-$\le 2$ local states produces a pure tensor product of $1$- and $2$-qubit states with the same energy.
   \item \textbf{Exact 1D Excess Integral Monotonicity (Theorem~\ref{thm:1d-density}).} We decompose $I_c(s) = \E[E^*_{\mathrm{eq}}(c, t)] = \frac{1+s_c}{2}(1 - F_1(s)) + B_c(s)$, where the Branch-1 excess $B_c(s) = \int_{t_{\mathrm{crit}}}^1 p_s(t)\,\delta_c(t)\,dt \ge 0$ is strictly increasing in $s \in [-1,0]$, while for fixed $s < 0$, $p_s(t)$ is strictly decreasing and $\delta_c(t)$ is strictly increasing on $[t_{\mathrm{crit}},1]$. This makes one-dimensional monotone Riemann lower bounds completely free of interval wrapping and Pinsker-KL losses.
-  \item \textbf{Zero-Float and Lean 4.36.0 Certified World Records (Theorem~\ref{thm:main}).} Instantiating the Pythagorean triple $c = \frac{999}{1049}$, $s_c = \sqrt{1-c^2} = \frac{320}{1049}$ ($q_{\mathrm{crit}} = \frac{27}{37}$, $t_{\mathrm{crit}} = \frac{89}{1369}$), we obtain unconditional zero-float and Lean~4.36.0 kernel-verified approximation ratios $\alpha \ge \mathbf{0.61480}$ ($d = 1$, exact $0.61480910$) and $\alpha \ge \mathbf{0.61184}$ ($d = 14/15$, exact $0.61185072$) across the entire continuum $s \in [-1, 1/3)$.
+  \item \textbf{Zero-Float Certified World Records and Formalized Algebraic Core (Theorem~\ref{thm:main}).} Instantiating the Pythagorean triple $c = \frac{999}{1049}$, $s_c = \sqrt{1-c^2} = \frac{320}{1049}$ ($q_{\mathrm{crit}} = \frac{27}{37}$, $t_{\mathrm{crit}} = \frac{89}{1369}$), we establish unconditional zero-float certified approximation ratios $\alpha \ge \mathbf{0.61480}$ ($d = 1$, exact $0.61480910$) and $\alpha \ge \mathbf{0.61184}$ ($d = 14/15$, exact $0.61185072$) across the entire continuum $s \in [-1, 1/3)$, with the complete $18$-segment certificate reproduced in Table~\ref{tab:certificate} and all $19$ algebraic, matching-gain, M\"obius-endpoint, and integer-chain lemmas kernel-verified in standalone \texttt{Init}-only Lean~4.36.0.
 \end{enumerate}
 
 All code, certificates, adversarial tests, and standalone \texttt{Init}-only Lean~4.36.0 proofs are publicly archived under the MIT license at:\\
@@ -212,8 +212,8 @@ Finally, for \eqref{eq:excess-decomp}, note that $1 - t = 2(1 - q^2)$ and $(1 - 
 which is formally verified over $\mathbb{Z}$ in Lean~4.36.0 as \texttt{equal\_norm\_beats\_almps25}.
 \end{proof}
 
-\begin{remark}[Why Unequal-Norm Radial Bloch-Ball Shrinkage Does Not Improve $E^*$]\label{rem:unequal}
-If one relaxes the equal-norm constraint to arbitrary radii $r_1 \neq r_2$ (e.g., radial Bloch-ball shrinkage $\vec{r}_i = f(\|g_i\|)\hat{g}_i$), then $D_z = (r_1^2 - r_2^2)/R_+ \neq 0$ forces the fourth Bell-basis component $\ket{\psi^+}$ to be coupled with $\ket{\psi^-}$. In that case, a rank-$\le 2$ ansatz with $\rho_{13} = xz/p, \rho_{23} = yz/p$ violates the sixth single-qubit marginal constraint $\Tr((X_1+X_2)\rho) = 2\sqrt{2}(\rho_{13}+\rho_{23}) = 0$. Solving the exact $4\times 4$ primal-dual SDP with all six Pauli constraints enforced shows that the dual multiplier $c_{x+}$ of $X_1 + X_2$ becomes strictly nonzero whenever $r_1 \neq r_2$ and $t \notin \{\pm 1\}$ (for example, at $(r_1, r_2, t) = (0.95, 0.70, -0.70)$, the true SDP optimum is $1.026456$ versus $1.238608$ without the $X_1+X_2$ constraint). Consequently, radial variation $f(\|g_i\|)$ decreases $\E[E^*]$ relative to constant Bloch radius $r_1 = r_2 = c$, where $D_z = 0$ makes $\Tr((X_1+X_2)\rho^*) = 0$ hold automatically.
+\begin{remark}[Empirical Evidence Against Unequal-Norm Radial Bloch-Ball Shrinkage]\label{rem:unequal}
+If one relaxes the equal-norm constraint to arbitrary radii $r_1 \neq r_2$ (e.g., radial Bloch-ball shrinkage $\vec{r}_i = f(\|g_i\|)\hat{g}_i$), then $D_z = (r_1^2 - r_2^2)/R_+ \neq 0$ forces the fourth Bell-basis component $\ket{\psi^+}$ to couple with $\ket{\psi^-}$. In that case, a rank-$\le 2$ ansatz with $\rho_{13} = xz/p$, $\rho_{23} = yz/p$ violates the sixth single-qubit marginal constraint $\Tr((X_1+X_2)\rho) = 2\sqrt{2}(\rho_{13}+\rho_{23}) = 0$. Numerical primal-dual $4\times 4$ SDP solutions enforcing all six Pauli constraints show that the dual multiplier $c_{x+}$ of $X_1 + X_2$ becomes strictly nonzero whenever $r_1 \neq r_2$ and $t \notin \{\pm 1\}$ (for instance, at $(r_1, r_2, t) = (0.95, 0.70, -0.70)$, the true six-constraint SDP optimum is $1.026456$ versus $1.238608$ when the $X_1+X_2$ constraint is omitted; similarly, Monte Carlo evaluation of rational radial profiles $f(\|g\|)$ at the bottleneck $s = -0.42$ yields strictly lower $\E[E^*]$ than uniform $r_1 = r_2 = c$). While we do not prove a general no-go theorem for arbitrary radial profiles $f$, this numerical evidence motivates focusing on uniform Bloch-sphere shrinkage $r_1 = r_2 = c$, where $D_z = 0$ makes $\Tr((X_1+X_2)\rho^*) = 0$ hold identically; determining the exact closed-form optimum for general $r_1 \neq r_2$ remains an open problem.
 \end{remark}
 
 \section{Uniform-Marginal Pointwise-Realized Matching Reduction}
@@ -281,6 +281,10 @@ By Lemma~\ref{lem:gain-nonneg}, $u_{ij}(g) = w_{ij}\Delta_{\mathrm{eq}}(c, t_{ij
 Taking expectations over $g$ and using linearity of expectation directly gives \eqref{eq:alg-lb}, with zero correlation between $M^*(g)$ and unmatched edges and zero surrogate error in $\Delta_{\mathrm{eq}}$.
 \end{proof}
 
+\begin{remark}[Trade-Off of Uniform Shrinkage Relative to \cite{ALMPS25}]\label{rem:tradeoff}
+In \cite{ALMPS25}, unmatched vertices retain Bloch length $1$, so unmatched edges in $\widetilde{S}_0$ and $\widetilde{S}_1$ achieve higher expected energies $\frac{1 - F_1(s)}{2}$ and $\frac{1 - c F_1(s)}{2}$ than $\frac{1 - c^2 F_1(s)}{2}$ when $s < 0$. However, in the worst-case single-edge analysis \cite[Eqs.~(19)--(22)]{ALMPS25}, the binding lower bound on $s \in [-1, 0]$ is already governed by the $\widetilde{S}_2$ class (where both endpoints belong to distinct matched edges and thus already incur the shrunk factor $c^2$), while on $s \in [0, 1/3)$ the ratio exceeds $1$ for every shrinkage factor $c \in (0, 1]$. Consequently, applying uniform shrinkage $c$ to unmatched vertices sacrifices \emph{zero} worst-case approximation guarantee relative to \cite{ALMPS25}, while eliminating the $\widetilde{S}_0/\widetilde{S}_1/\widetilde{S}_2$ edge partition and its random-matching correlation dependency entirely. All numerical gain over \cite{ALMPS25} therefore comes strictly from replacing the pure-state Branch-2 energy by the exact rank-$2$ Branch-1 energy $E^*_{\mathrm{eq}}(c,t)$ in Theorem~\ref{thm:two-qubit}.
+\end{remark}
+
 Combining $\mathcal{A}(c)$ with the standard deterministic maximum-weight matching algorithm $\mathrm{MATCH}$ (which places singlets $\ket{\psi^-}$ on a maximum-weight matching of $(G, w)$ and maximally mixed states elsewhere, achieving energy $\ge \sum_{e\in E} \frac{w_e}{2}(1 + 3d z_e)$ \cite{LP24,ALMPS25}) and outputting the higher-energy state yields, for any mixing parameter $\mu \in [0,1]$, worst-case approximation ratio
 \begin{equation}\label{eq:ratio-min}
   \alpha(c, \mu; d) \;\ge\; \inf_{s \in [-1, 1/3)} R_{c,\mu,d}(s),
@@ -288,12 +292,12 @@ Combining $\mathcal{A}(c)$ with the standard deterministic maximum-weight matchi
 where for $s \in [-1, 1/3)$, $y = z(s) = \max(0, -(1+3s)/2)$, and $M_1(s) := -F_1(s)$,
 \begin{equation}\label{eq:R-def}
   R_{c,\mu,d}(s) \;:=\;
-  \frac{\mu\bigl[ 1 + c^2 M_1(s) + d y\bigl(2 I_c(s) - 1 - c^2 M_1(s)\bigr) \bigr] + (1-\mu)(1 + 3 d y)}{1 - 3s}.
+  \frac{\mu\bigl( 1 + c^2 M_1(s) + d y\bigl(2 I_c(s) - 1 - c^2 M_1(s)\bigr) \bigr) + (1-\mu)(1 + 3 d y)}{1 - 3s}.
 \end{equation}
 Substituting the Branch-1 excess decomposition $I_c(s) = \frac{1+s_c}{2}(1 + M_1(s)) + B_c(s)$ from \eqref{eq:excess-decomp} simplifies the numerator on $s \in [-1, -1/3]$ (where $1 - 3s = 2(1 + y)$) to
 \begin{equation}\label{eq:R-clean}
   R_{c,\mu,d}(s) \;=\;
-  \frac{1 + \mu\Bigl[ d\bigl(s_c + 2 B_c(s)\bigr) y + \bigl(c^2 + d s_c(1+s_c) y\bigr) M_1(s) \Bigr] + 3 d (1-\mu) y}{2(1 + y)}.
+  \frac{1 + \mu\bigl( d (s_c + 2 B_c(s))\, y + (c^2 + d s_c(1+s_c)\, y)\, M_1(s) \bigr) + 3 d (1-\mu)\, y}{2(1 + y)}.
 \end{equation}
 Crucially, the coefficient $c^2 + d s_c(1+s_c) y$ multiplying $M_1(s)$ is \emph{strictly positive and increasing in $y$}.
 
@@ -399,14 +403,44 @@ We cover $[-1, -1/3]$ by $18$ contiguous subintervals $[s_a, s_b]$ with $s_a^{(0
   \]
   by the M\"obius linear-fractional endpoint lemma (\texttt{mobius\_endpoint\_lemma} in Lean~4.36.0).
 \end{enumerate}
-The pure-integer C99 certifier \texttt{c/cert\_qmc\_1d.c} ($0$ \texttt{float}, $0$ \texttt{double}, $0$ \texttt{<math.h>}) produces the $18$-segment certificate \texttt{cert\_final.json} in $0.082\,\mathrm{s}$, which is independently verified by:
+The pure-integer C99 certifier \texttt{c/cert\_qmc\_1d.c} ($0$ \texttt{float}, $0$ \texttt{double}, $0$ \texttt{<math.h>}) produces the $18$-segment certificate \texttt{cert\_final.json} in $0.082\,\mathrm{s}$ (Table~\ref{tab:certificate}). To maintain an exact boundary of formal trust, the verification is split cleanly into two complementary layers:
 \begin{itemize}[nosep]
-  \item \texttt{python/verify\_zero\_float.py} (AST-audited pure \texttt{int}/\texttt{Fraction} arithmetic, checking all $16$ hypergeometric coefficients, exact Theorem~1 primal/dual witnesses, contiguity, and every M\"obius inequality);
-  \item \texttt{python/verify\_mpmath\_iv.py} ($100$-bit \texttt{mpmath.iv} and $25$-digit \texttt{mpmath.quad} confirming $B_{\mathrm{lo}} < B_c(s_a)$ on all $18$ segments);
-  \item $13$ adversarial negative-control tests in \texttt{python/test\_adversarial.py}; and
-  \item the standalone \texttt{Init}-only Lean~4.36.0 library \texttt{QmcBlochBall} ($19$ theorems, \texttt{warningAsError = true}, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, $0$ \texttt{Lean.ofReduceBool}).
+  \item \emph{Analytic and zero-float numerical certification layer:} Theorems~\ref{thm:1d-density}--\ref{thm:main} prove the real-analytic Gaussian density \eqref{eq:p3d}, excess monotonicity, and hypergeometric series \eqref{eq:hypergeom}; \texttt{c/cert\_qmc\_1d.c} computes the outward-rounded $128$-bit integer Machin $\pi$, coefficients $C_1,\dots,C_{31}$, and 1D Riemann sums $B_{\mathrm{lo}}$; \texttt{python/verify\_zero\_float.py} independently checks the C source audit, exact rational Theorem~\ref{thm:two-qubit} witnesses, Machin $\pi$ and $C_1,\dots,C_{31}$, contiguity, and every M\"obius bound in pure \texttt{int}/\texttt{Fraction} arithmetic ($13/13$ adversarial \texttt{pytest} checks pass); and \texttt{python/verify\_mpmath\_iv.py} cross-checks $B_{\mathrm{lo}} < B_c(s_a)$ via $25$-digit \texttt{mpmath.quad} across all $18$ segments.
+  \item \emph{Standalone \texttt{Init}-only Lean~4.36.0 algebraic and integer kernel layer:} The library \texttt{QmcBlochBall} ($19$ audited theorems, \texttt{warningAsError = true}, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, $0$ \texttt{Lean.ofReduceBool}, no Mathlib) kernel-verifies the exact integer SOS/PSD identities of Theorem~\ref{thm:two-qubit}, the Branch-1 dominance square \eqref{eq:excess-decomp}, the realized matching-gain nonnegativity of Lemma~\ref{lem:gain-nonneg}, the M\"obius linear-fractional endpoint lemma, the Regime-1 and Regime-2 inequalities, and the complete $18$-segment integer certificate chain (\texttt{cert\_contiguous\_cover}, \texttt{cert\_d1\_every\_segment\_valid}, and\\
+  \texttt{cert\_d14\_every\_segment\_valid}). It does \emph{not} formalize real-analytic integration, $\arcsin$, or the hypergeometric convergence of \eqref{eq:hypergeom}, which reside in the analytic and zero-float layer above.
 \end{itemize}
 \end{proof}
+
+\begin{table}[ht]
+\centering\scriptsize
+\caption{Complete $18$-segment Regime-3 zero-float certificate ($c = 999/1049$, scale $Q = 10^{15}$, Machin $\pi \in [3.141592653589612,\, 3.141592653589980]$, $C_1 \ge 0.848826363156724$). Table entries are displayed to $6$ decimal places (exact $15$-digit integer floors in \texttt{cert\_final.json}). Global minima across $[-1,-1/3]$ are $\alpha_{d=1} \ge 0.614800991 > 0.61480$ (seg.~$8$) and $\alpha_{d=14/15} \ge 0.611841087 > 0.61184$ (seg.~$6$).}
+\label{tab:certificate}
+\smallskip
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+Seg. & $s_a$ & $s_b$ & $N_t$ & $B_{\mathrm{lo}}$ & $M_{1,\mathrm{lo}}(s_b)$ & $\alpha_{d=1,\mathrm{lo}}$ & $\alpha_{d=14/15,\mathrm{lo}}$ \\
+\midrule
+ 0 & $-1.000000$ & $-0.720000$ &    0 & $0.000000$ & $0.649933$ & $0.632535$ & $0.627502$ \\
+ 1 & $-0.720000$ & $-0.526667$ &    0 & $0.000000$ & $0.460723$ & $0.616494$ & $0.613084$ \\
+ 2 & $-0.526667$ & $-0.478333$ &  128 & $0.004225$ & $0.416078$ & $0.615469$ & $0.612273$ \\
+ 3 & $-0.478333$ & $-0.454167$ &  128 & $0.004968$ & $0.394045$ & $0.615021$ & $0.611939$ \\
+ 4 & $-0.454167$ & $-0.442083$ &  128 & $0.005362$ & $0.383093$ & $0.614890$ & $0.611860$ \\
+ 5 & $-0.442083$ & $-0.436042$ &  128 & $0.005564$ & $0.377633$ & $0.614849$ & $0.611844$ \\
+ 6 & $-0.436042$ & $-0.433021$ &  128 & $0.005667$ & $0.374907$ & $0.614834$ & $\mathbf{0.611841}$ \\
+ 7 & $-0.433021$ & $-0.430000$ &  512 & $0.005783$ & $0.372184$ & $0.614825$ & $0.611844$ \\
+ 8 & $-0.430000$ & $-0.423958$ & 2048 & $0.005852$ & $0.366744$ & $\mathbf{0.614801}$ & $0.611842$ \\
+ 9 & $-0.423958$ & $-0.420937$ &  512 & $0.005941$ & $0.364027$ & $0.614801$ & $0.611851$ \\
+10 & $-0.420937$ & $-0.417917$ &  512 & $0.005994$ & $0.361313$ & $0.614802$ & $0.611859$ \\
+11 & $-0.417917$ & $-0.414896$ &  512 & $0.006047$ & $0.358602$ & $0.614805$ & $0.611871$ \\
+12 & $-0.414896$ & $-0.411875$ &  128 & $0.006033$ & $0.355893$ & $0.614804$ & $0.611881$ \\
+13 & $-0.411875$ & $-0.405833$ &  128 & $0.006086$ & $0.350481$ & $0.614807$ & $0.611895$ \\
+14 & $-0.405833$ & $-0.393750$ &  128 & $0.006193$ & $0.339686$ & $0.614812$ & $0.611924$ \\
+15 & $-0.393750$ & $-0.381667$ &  128 & $0.006411$ & $0.328925$ & $0.614935$ & $0.612086$ \\
+16 & $-0.381667$ & $-0.357500$ &  128 & $0.006632$ & $0.307503$ & $0.615020$ & $0.612214$ \\
+17 & $-0.357500$ & $-0.333333$ &  128 & $0.007085$ & $0.286204$ & $0.615662$ & $0.612912$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[ht]
 \centering\small
