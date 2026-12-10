@@ -1,0 +1,7 @@
+name = "QmcBlochBall"
+version = "1.0.0"
+defaultTargets = ["QmcBlochBall"]
+
+[[lean_lib]]
+name = "QmcBlochBall"
+leanOptions = { warningAsError = true }

@@ -1,0 +1,43 @@
+name: Verify Quantum Max-Cut Equal-Norm Certificate & Lean 4.36.0 Proofs
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile and run zero-float C99 certifier from scratch (<0.2s)
+        run: |
+          gcc -O3 -Wall -Wextra -Werror c/cert_qmc_1d.c -o c/cert_qmc_1d
+          ./c/cert_qmc_1d cert_reproduced.json
+          diff -u cert_final.json cert_reproduced.json
+
+      - name: Set up Python and run zero-float verifier + adversarial pytest suite
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run AST-audited zero-float verifier and pytest
+        run: |
+          pip install --quiet pytest
+          python3 python/verify_zero_float.py cert_final.json
+          pytest -v python/test_adversarial.py
+
+      - name: Install elan / Lean 4.36.0 and verify standalone Init-only proofs
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd lean
+          lake build
+          lake env lean QmcBlochBall/AuditAxioms.lean | tee axioms.log
+          if grep -E "sorryAx|ofReduceBool" axioms.log; then
+            echo "FORBIDDEN AXIOM DETECTED"
+            exit 1
+          fi

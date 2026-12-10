@@ -1,0 +1,494 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Improved Quantum Max-Cut Approximation via Exact Equal-Norm Two-Qubit Singlet Extremal States},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\hQMC}{h^{\mathrm{QMC}}}
+\newcommand{\ket}[1]{\lvert #1 \rangle}
+\newcommand{\bra}[1]{\langle #1 \rvert}
+\newcommand{\ketbra}[1]{\ket{#1}\bra{#1}}
+
+\title{\bfseries Improved Quantum Max-Cut Approximation Ratios\\
+via Exact Equal-Norm Two-Qubit Singlet Extremal States\\
+and Uniform-Marginal Matching Derandomization}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2026\\
+\small AIRR.SCIENCE Record \texttt{ARR-2026-6QPQZ4FN4V94N9WH}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We improve the worst-case polynomial-time approximation ratio for the Quantum Max-Cut (QMC) problem on arbitrary positively edge-weighted graphs ($C_{50}$ in the \texttt{optimizationproblems} catalog).
+First, we solve the exact two-qubit marginal-preserving singlet maximization problem for arbitrary equal-length single-qubit Bloch vectors $\vec{r}_1, \vec{r}_2 \in \R^3$ with $\|\vec{r}_1\| = \|\vec{r}_2\| = c \in (0,1)$ and inner product $\hat{r}_1 \cdot \hat{r}_2 = t \in [-1,1]$, establishing a sharp two-branch closed form $E^*_{\mathrm{eq}}(c,t)$ with explicit rank-$\le 2$ Bell-basis primal states (satisfying all six single-qubit Pauli marginal constraints) and matching $4\times 4$ semidefinite dual witnesses.
+In the high-alignment regime $c\sqrt{(1+t)/2} > 1 - \sqrt{1-c^2}$, our rank-$2$ optimal state strictly improves upon the pure-state construction of Apte, Lee, Marwaha, Parekh, and Sud (\texttt{arXiv:2504.15276}) by the exact positive square
+\[
+  E^*_{\mathrm{eq}}(c,t) - \frac{1+\sqrt{1-c^2}}{2}(1-t)
+  \;=\; \frac{\bigl(c\sqrt{(1+t)/2} - (1 - \sqrt{1-c^2})\bigr)^2}{1 - \sqrt{1-c^2}} \;>\; 0.
+\]
+Second, by enforcing uniform Bloch shrinkage $c$ on all vertices (both matched and unmatched), we prove that the realized matching gain $\Delta_{\mathrm{eq}}(c,t) = E^*_{\mathrm{eq}}(c,t) - \frac{1 - c^2 t}{2}$ is algebraically nonnegative for all $c \in (0,1)$ and $t \in [-1,1]$.
+This eliminates the $\widetilde{S}_0/\widetilde{S}_1/\widetilde{S}_2$ edge partition, removes the dependence between random edge angles and unmatched-endpoint indicators in prior analyses, and yields a single-matching polynomial-time rounding algorithm with zero surrogate approximation error that prepares a pure tensor product of $1$- and $2$-qubit states.
+Third, exploiting an exact one-dimensional Gaussian angular density $p_s(t) = (1-s^2)^{3/2} g(st)$ with $g'(a) > 0$, we prove monotonicity of the Branch-1 excess integral $B_c(s)$ and instantiate the Pythagorean Bloch radius $c = 999/1049$ ($\sqrt{1-c^2} = 320/1049$, $t_{\mathrm{crit}} = 89/1369$).
+Combining a $100\%$ zero-float C99 \texttt{\_\_int128} one-dimensional certifier ($18$ contiguous segments, $0.082\,\mathrm{s}$) with an AST-audited rational Python verifier, $100$-bit \texttt{mpmath.iv} soundness checks, and a standalone \texttt{Init}-only Lean~4.36.0 formalization ($0$ \texttt{sorry}, $0$ \texttt{native\_decide}, $0$ Mathlib), we certify unconditionally across all $s \in [-1, 1/3)$:
+\begin{itemize}[nosep]
+  \item $\alpha \ge \mathbf{0.61480}$ (exact value $0.61480910$, $\mu = 9/10$) under the Bakshi--Basu--Kothari--Li (\texttt{arXiv:2605.14994}) / Apte--Parekh--Sud (\texttt{arXiv:2506.03441}) integral matching polytope bound ($d = 1$), improving the standing $0.614277$ record by $+0.00053$;
+  \item $\alpha \ge \mathbf{0.61184}$ (exact value $0.61185072$, $\mu = 879/1000$) under the Gribling--Sinjorgo--Sotirov (\texttt{arXiv:2504.11120}) $d = 14/15$ matching bound, improving the standing $0.611324$ record by $+0.00052$.
+\end{itemize}
+\end{abstract}
+
+\section{Introduction}
+Given a graph $G = (V, E, w)$ with positive edge weights $w : E \to \R_{>0}$ on $n = |V|$ vertices, the \emph{Quantum Max-Cut} (QMC) problem \cite{GP19} seeks the maximum eigenvalue $\lambda_{\max}(H_G)$ of the $n$-qubit $2$-local antiferromagnetic Heisenberg Hamiltonian
+\begin{equation}\label{eq:qmc-ham}
+  H_G \;=\; \sum_{(i,j)\in E} w_{ij}\, \hQMC_{ij}, \qquad
+  \hQMC_{ij} \;=\; \frac{1}{2}\bigl(I_i I_j - X_i X_j - Y_i Y_j - Z_i Z_j\bigr) \;=\; 2\,\ketbra{\psi^-}_{ij},
+\end{equation}
+where $\ket{\psi^-} = \frac{1}{\sqrt{2}}(\ket{01} - \ket{10})$ is the two-qubit singlet state.
+Computing $\lambda_{\max}(H_G)$ to inverse-polynomial precision is $\mathsf{QMA}$-hard, motivating a vigorous sequence of polynomial-time approximation algorithms based on the level-$2$ quantum Lasserre (moment-SOS) SDP hierarchy \cite{GP19,PT21,PT22,King23,LP24,GSS25,ALMPS25,APS25,BBKL26}.
+
+Following \cite{ALMPS25,GSS25,APS25,BBKL26}, let $\tilde{\rho}$ be a feasible level-$2$ quantum Lasserre pseudo-density matrix and define for each edge $(i,j)\in E$ the correlation $s_{ij} = \frac{1}{3}\Tr[(X_i X_j + Y_i Y_j + Z_i Z_j)\tilde{\rho}] \in [-1, 1]$ and local SDP energy $g_{ij} = \Tr[\hQMC_{ij}\tilde{\rho}] = \frac{1 - 3s_{ij}}{2}$, so that
+\begin{equation}\label{eq:sdp-ub}
+  \lambda_{\max}(H_G) \;\le\; \sum_{(i,j)\in E} w_{ij}\, \frac{1 - 3 s_{ij}}{2}.
+\end{equation}
+Defining $z_{ij} := \bigl(-\frac{1+3s_{ij}}{2}\bigr)^+ = \max\bigl(0, -\frac{1+3s_{ij}}{2}\bigr) \in [0,1]$, monogamy of entanglement implies that the scaled vector $d \cdot z \in \R^E_{\ge 0}$ belongs to Edmonds' integral matching polytope $\mathcal{M}(G)$ \cite{Edm65}:
+\begin{itemize}[nosep]
+  \item $d = \frac{14}{15}$ holds unconditionally for the level-$2$ quantum Lasserre hierarchy on all graphs \cite{GSS25};
+  \item $d = 1$ holds unconditionally in polynomial time for the level-$2$ quantum Lasserre hierarchy augmented with the Padberg--Rao matching-polytope separation oracle, following the proof of the Apte--Parekh--Sud token-graph Laplacian conjectures \cite{APS25} by Bakshi, Basu, Kothari, and Li \cite{BBKL26}.
+\end{itemize}
+Consequently, for any nonnegative edge weights $u : E \to \R_{\ge 0}$, a maximum-weight integral matching $M^*$ of $(G, u)$ satisfies
+\begin{equation}\label{eq:edmonds}
+  \sum_{e \in M^*} u_e \;\ge\; d \sum_{e \in E} u_e\, z_e.
+\end{equation}
+
+In \cite{ALMPS25}, Apte, Lee, Marwaha, Parekh, and Sud introduced \emph{partially entangled matchings}: starting from $3$-dimensional Gaussian product-state rounding $v_i \mapsto \hat{g}_i \in S^2$ \cite{GP19,PT22}, each edge $(i,j)$ in a matching $\widetilde{M}$ is replaced by a two-qubit pure state whose single-qubit Bloch vectors are rescaled to $c\,\hat{g}_i, c\,\hat{g}_j$ ($c = \cos\theta$) while achieving singlet energy $\frac{1+\sqrt{1-c^2}}{2}(1 - t_{ij})$, where $t_{ij} = \hat{g}_i \cdot \hat{g}_j$.
+Combining this state with the pure-singlet matching algorithm $\mathrm{MATCH}$ yielded the standing worst-case approximation ratios $\alpha = 0.611324$ under $d = 14/15$ \cite{ALMPS25} and $\alpha = 0.614277$ under $d = 1$ \cite{APS25,BBKL26}.
+
+\subsection{Contributions}
+This paper improves both worst-case approximation ratios and closes a subtle probabilistic dependency gap in the partially entangled matching analysis through four contributions:
+\begin{enumerate}[nosep]
+  \item \textbf{Exact Equal-Norm Two-Qubit Singlet Extremal Theorem (Theorem~\ref{thm:two-qubit}).} We determine the exact maximum of $\Tr(\hQMC \rho)$ over \emph{all} two-qubit density matrices $\rho \succeq 0$ with prescribed equal-length single-qubit Bloch vectors $\vec{r}_1 = c\hat{r}_1$, $\vec{r}_2 = c\hat{r}_2$. While the pure-state ansatz of \cite{ALMPS25} is optimal in the anti-aligned regime $c\sqrt{(1+t)/2} \le 1 - \sqrt{1-c^2}$ (Branch~2), a strictly superior \emph{rank-$2$ mixed state} supported on $\mathrm{span}\{\ket{\psi^-},\ket{00}\}$ attains $E^*_{\mathrm{eq}}(c,t) = 2(1 - c\sqrt{(1+t)/2})$ for all $c\sqrt{(1+t)/2} > 1 - \sqrt{1-c^2}$ (Branch~1), matched by the one-line operator dual $\hQMC \preceq 2I - (Z_1 + Z_2)$. We also show numerically via exact $4\times 4$ primal-dual SDPs that for unequal norms $r_1 \neq r_2$, the sixth Pauli marginal constraint $\Tr((X_1+X_2)\rho) = 0$ becomes active and penalizes radial variation, explaining why uniform sphere shrinkage $r_1 = r_2 = c$ is structurally favored (Remark~\ref{rem:unequal}).
+  \item \textbf{Uniform-Marginal Pointwise-Realized Edmonds Reduction (Theorem~\ref{thm:matching}).} By assigning the same Bloch length $c$ to \emph{every} vertex (matched and unmatched), all unmatched edges incur energy $\frac{1 - c^2 t_{ij}}{2}$ identically regardless of endpoint matching status, eliminating the $\widetilde{S}_0/\widetilde{S}_1/\widetilde{S}_2$ decomposition and removing the correlation between random angles $t_{ij}$ and random unmatched-edge sets in \cite[Eqs.~(15)--(18)]{ALMPS25}. Crucially, we prove algebraically that the realized matching gain $\Delta_{\mathrm{eq}}(c,t) = E^*_{\mathrm{eq}}(c,t) - \frac{1-c^2 t}{2} \ge 0$ for all $t \in [-1,1]$, so applying \eqref{eq:edmonds} \emph{pointwise after sampling $g$} yields an exact single-matching polynomial-time algorithm with zero surrogate error. Spectral sampling (or conditional-expectation derandomization) of the rank-$\le 2$ local states produces a pure tensor product of $1$- and $2$-qubit states with the same energy.
+  \item \textbf{Exact 1D Excess Integral Monotonicity (Theorem~\ref{thm:1d-density}).} We decompose $I_c(s) = \E[E^*_{\mathrm{eq}}(c, t)] = \frac{1+s_c}{2}(1 - F_1(s)) + B_c(s)$, where the Branch-1 excess $B_c(s) = \int_{t_{\mathrm{crit}}}^1 p_s(t)\,\delta_c(t)\,dt \ge 0$ is strictly increasing in $s \in [-1,0]$, while for fixed $s < 0$, $p_s(t)$ is strictly decreasing and $\delta_c(t)$ is strictly increasing on $[t_{\mathrm{crit}},1]$. This makes one-dimensional monotone Riemann lower bounds completely free of interval wrapping and Pinsker-KL losses.
+  \item \textbf{Zero-Float and Lean 4.36.0 Certified World Records (Theorem~\ref{thm:main}).} Instantiating the Pythagorean triple $c = \frac{999}{1049}$, $s_c = \sqrt{1-c^2} = \frac{320}{1049}$ ($q_{\mathrm{crit}} = \frac{27}{37}$, $t_{\mathrm{crit}} = \frac{89}{1369}$), we obtain unconditional zero-float and Lean~4.36.0 kernel-verified approximation ratios $\alpha \ge \mathbf{0.61480}$ ($d = 1$, exact $0.61480910$) and $\alpha \ge \mathbf{0.61184}$ ($d = 14/15$, exact $0.61185072$) across the entire continuum $s \in [-1, 1/3)$.
+\end{enumerate}
+
+All code, certificates, adversarial tests, and standalone \texttt{Init}-only Lean~4.36.0 proofs are publicly archived under the MIT license at:\\
+\url{https://github.com/lluiseriksson/quantum-maxcut-bloch-ball}.
+
+\section{Exact Equal-Norm Two-Qubit Singlet Extremal Theorem}
+
+For a two-qubit density matrix $\rho \in \mathbb{C}^{4\times 4}$ ($\rho \succeq 0$, $\Tr\rho = 1$), its single-qubit reduced states are $\rho_1 = \Tr_2\rho = \frac{1}{2}(I + \vec{r}_1 \cdot \vec{\sigma})$ and $\rho_2 = \Tr_1\rho = \frac{1}{2}(I + \vec{r}_2 \cdot \vec{\sigma})$, where $\vec{r}_k = (\Tr(X_k\rho), \Tr(Y_k\rho), \Tr(Z_k\rho)) \in B_1^3$.
+
+\begin{theorem}[Equal-Norm Two-Qubit Singlet Extremal Theorem]\label{thm:two-qubit}
+Let $\vec{r}_1, \vec{r}_2 \in B_1^3$ satisfy $\|\vec{r}_1\| = \|\vec{r}_2\| = c \in (0,1)$ and $\hat{r}_1 \cdot \hat{r}_2 = t \in [-1, 1]$. Set $s_c := \sqrt{1-c^2} \in (0,1)$ and $q := \sqrt{(1+t)/2} \in [0,1]$. Then
+\begin{equation}\label{eq:E-eq}
+\begin{aligned}
+  E^*_{\mathrm{eq}}(c,t)
+  &\;:=\; \max\Bigl\{ \Tr(\hQMC \rho) : \rho \succeq 0,\; \Tr_2\rho = \tfrac{I+\vec{r}_1\cdot\vec{\sigma}}{2},\; \Tr_1\rho = \tfrac{I+\vec{r}_2\cdot\vec{\sigma}}{2} \Bigr\} \\
+  &\;=\;
+  \begin{cases}
+    2(1 - c q), & c q \ge 1 - s_c, \\[3pt]
+    \dfrac{1+s_c}{2}(1-t), & c q < 1 - s_c.
+  \end{cases}
+\end{aligned}
+\end{equation}
+Equivalently, setting $q_{\mathrm{crit}} := (1 - s_c)/c$ and $t_{\mathrm{crit}} := 2q_{\mathrm{crit}}^2 - 1$,
+\begin{equation}\label{eq:excess-decomp}
+  E^*_{\mathrm{eq}}(c,t) \;=\; \frac{1+s_c}{2}(1 - t) \;+\; \delta_c(t), \qquad
+  \delta_c(t) \;:=\; \mathbf{1}_{t \ge t_{\mathrm{crit}}}\, \frac{\bigl(c q - (1 - s_c)\bigr)^2}{1 - s_c} \;\ge\; 0.
+\end{equation}
+The maximum is attained by an explicit rank-$\le 2$ real symmetric state in the Bell basis (rank~$2$ in Branch~1, rank~$1$ in Branch~2).
+\end{theorem}
+
+\begin{proof}
+Since $\hQMC = 2\ketbra{\psi^-}$ is $\mathrm{SU}(2)$-invariant ($U\otimes U$ preserves $\ket{\psi^-}$ up to global phase), we rotate coordinates so that $\vec{r}_1 + \vec{r}_2 = R_+ \hat{z}$ and $\vec{r}_1 - \vec{r}_2 = D_x \hat{x}$ with
+\[
+  R_+ \;=\; \|\vec{r}_1 + \vec{r}_2\| \;=\; 2 c q, \qquad
+  D_x \;=\; \|\vec{r}_1 - \vec{r}_2\| \;=\; 2 c \sqrt{1 - q^2}, \qquad
+  D_z \;=\; \frac{r_1^2 - r_2^2}{R_+} \;=\; 0.
+\]
+Work in the real orthonormal basis $\mathcal{B} = \{\ket{\psi^-},\, \ket{00},\, \ket{11},\, \ket{\psi^+}\}$, where $\ket{\psi^\pm} = \frac{1}{\sqrt{2}}(\ket{01} \pm \ket{10})$. In this basis,
+\begin{align*}
+  \hQMC &= \mathrm{diag}(2,0,0,0), &
+  Z_1 + Z_2 &= \mathrm{diag}(0,2,-2,0), \\
+  Z_1 - Z_2 &= 2\bigl(\ket{\psi^-}\bra{\psi^+} + \ket{\psi^+}\bra{\psi^-}\bigr), &
+  X_1 - X_2 &= \sqrt{2}\bigl(-\ket{\psi^-}\bra{00} + \ket{\psi^-}\bra{11} + \mathrm{h.c.}\bigr), \\
+  X_1 + X_2 &= \sqrt{2}\bigl(\ket{00}\bra{\psi^+} + \ket{11}\bra{\psi^+} + \mathrm{h.c.}\bigr). & &
+\end{align*}
+Every real symmetric matrix $\rho$ in $\mathcal{B}$ automatically satisfies $\Tr((Y_1\pm Y_2)\rho) = 0$. Furthermore, any real symmetric $\rho$ supported on the $3$-dimensional subspace $\mathrm{span}\{\ket{\psi^-}, \ket{00}, \ket{11}\}$ (i.e., with fourth row and column identically zero) satisfies $\Tr((Z_1-Z_2)\rho) = 0$ and $\Tr((X_1+X_2)\rho) = 0$ \emph{identically}.
+
+\medskip\noindent\textbf{Branch 1 ($c q \ge 1 - s_c$).}
+\emph{Primal feasibility:} Take the rank-$\le 2$ real symmetric state supported on $\mathrm{span}\{\ket{\psi^-}, \ket{00}\}$:
+\[
+  \rho^*_1 \;=\; \begin{pmatrix}
+    1 - c q & -c\sqrt{\frac{1-q^2}{2}} & 0 & 0 \\[4pt]
+    -c\sqrt{\frac{1-q^2}{2}} & c q & 0 & 0 \\
+    0 & 0 & 0 & 0 \\
+    0 & 0 & 0 & 0
+  \end{pmatrix}.
+\]
+Its trace is $(1-cq)+cq = 1$, its Pauli expectations are $\Tr((Z_1+Z_2)\rho^*_1) = 2cq = R_+$, $\Tr((X_1-X_2)\rho^*_1) = 2c\sqrt{1-q^2} = D_x$, and $\Tr((Z_1-Z_2)\rho^*_1) = \Tr((X_1+X_2)\rho^*_1) = \Tr((Y_1\pm Y_2)\rho^*_1) = 0$. Positive semidefiniteness of the $2\times 2$ block holds since $1-cq > 0$, $cq \ge 0$, and
+\[
+  (1-cq)cq - \frac{c^2(1-q^2)}{2} \;=\; \frac{2cq - c^2 q^2 - c^2}{2} \;=\; \frac{s_c^2 - (1-cq)^2}{2} \;\ge\; 0
+  \iff c q \;\ge\; 1 - s_c.
+\]
+Its energy is $\Tr(\hQMC \rho^*_1) = 2(1 - cq)$.
+
+\emph{Dual optimality:} Define $Y_1 := 2I - (Z_1 + Z_2) - \hQMC = \mathrm{diag}(0, 0, 4, 2) \succeq 0$. For every feasible state $\rho \succeq 0$,
+\[
+  0 \;\le\; \Tr(Y_1 \rho) \;=\; 2 - \Tr((Z_1+Z_2)\rho) - \Tr(\hQMC \rho) \;=\; 2(1 - cq) - \Tr(\hQMC \rho),
+\]
+proving $\Tr(\hQMC \rho) \le 2(1-cq)$ with zero duality gap.
+
+\medskip\noindent\textbf{Branch 2 ($c q < 1 - s_c$).}
+\emph{Primal feasibility:} Set $p = \frac{1+s_c}{2}(1-q^2)$, $a = \frac{1 - p + cq}{2}$, and $b = \frac{1 - p - cq}{2}$. Note that $a+b = 1 - p$, $a-b = cq$, and $p+a+b = 1$. Using $c^2 = 1 - s_c^2$, a direct calculation gives
+\[
+  (1 - p)^2 - c^2 q^2 \;=\; \frac{\bigl((1 - s_c) - (1 + s_c) q^2\bigr)^2}{4}.
+\]
+In Branch~2, $cq < 1 - s_c \iff c^2 q^2 < (1 - s_c)^2 \iff (1+s_c) q^2 < 1 - s_c$, so $a, b > 0$ and
+\[
+  (\sqrt{a} + \sqrt{b})^2 \;=\; (1 - p) + \sqrt{(1-p)^2 - c^2 q^2} \;=\; 1 - s_c.
+\]
+Hence the pure rank-$1$ state $\rho^*_2 = \ketbra{\phi}$ with $\ket{\phi} = \sqrt{p}\ket{\psi^-} - \sqrt{a}\ket{00} + \sqrt{b}\ket{11}$ satisfies $\Tr(\rho^*_2) = 1$, $\Tr((Z_1+Z_2)\rho^*_2) = 2(a-b) = 2cq = R_+$,
+\[
+  \Tr((X_1-X_2)\rho^*_2) \;=\; 2\sqrt{2}\sqrt{p}(\sqrt{a} + \sqrt{b}) \;=\; 2\sqrt{2}\sqrt{\tfrac{1-s_c^2}{2}(1-q^2)} \;=\; 2c\sqrt{1-q^2} \;=\; D_x,
+\]
+and all remaining Pauli marginals zero, with energy $\Tr(\hQMC \rho^*_2) = 2p = \frac{1+s_c}{2}(1-t)$.
+
+\emph{Dual optimality:} Define the $4\times 4$ arrow matrix $Y_2 = \lambda_0 I + c_{z+}(Z_1+Z_2) + c_{x-}(X_1-X_2) - \hQMC$ with multipliers obtained from complementary slackness $Y_2 \ket{\phi} = 0$:
+\[
+  \lambda_0 \;=\; \frac{2}{1 - 2\sqrt{ab}/p}, \qquad
+  c_{z+} \;=\; \frac{\lambda_0}{2}\frac{\sqrt{b} - \sqrt{a}}{\sqrt{a} + \sqrt{b}}, \qquad
+  c_{x-} \;=\; -\frac{\lambda_0\sqrt{2ab}}{\sqrt{p}(\sqrt{a}+\sqrt{b})}.
+\]
+To verify $\lambda_0 > 0$ and the exact Schur complement directly, observe that since $2\sqrt{ab} = \frac{(1-s_c)-(1+s_c)q^2}{2}$ and $p = \frac{1+s_c}{2}(1-q^2)$,
+\[
+  p - 2\sqrt{ab} \;=\; \frac{1+s_c}{2}(1-q^2) - \frac{1-s_c}{2} + \frac{1+s_c}{2}q^2 \;=\; s_c \;>\; 0,
+\]
+whence $\lambda_0 = \frac{2p}{s_c} = \frac{1+s_c}{s_c}(1-q^2) > 0$, $d_1 := \lambda_0 + 2c_{z+} = \frac{2\lambda_0\sqrt{b}}{\sqrt{a}+\sqrt{b}} > 0$, $d_2 := \lambda_0 - 2c_{z+} = \frac{2\lambda_0\sqrt{a}}{\sqrt{a}+\sqrt{b}} > 0$, and $d_3 := \lambda_0 > 0$. By the arrow-matrix SOS identity (formally verified in Lean~4.36.0 as \texttt{dual\_arrow\_psd\_branch2}),
+\begin{align*}
+  d_1 d_2 d_3 \cdot v^\top Y_2 v
+  &\;=\; \bigl((\lambda_0 - 2)d_1 d_2 - 2 c_{x-}^2(d_1+d_2)\bigr) d_3 v_0^2
+      + d_2 d_3(d_1 v_1 - \sqrt{2} c_{x-} v_0)^2 \\
+  &\qquad + d_1 d_3(d_2 v_2 + \sqrt{2} c_{x-} v_0)^2
+      + d_1 d_2 d_3^2 v_3^2.
+\end{align*}
+Direct substitution gives $2 c_{x-}^2(1/d_1 + 1/d_2) = \frac{2\lambda_0\sqrt{ab}}{p} = \lambda_0 - 2$, so the coefficient of $v_0^2$ vanishes identically and $Y_2 \succeq 0$. Since $Y_2\ket{\phi} = 0$, $\Tr(Y_2 \rho^*_2) = 0$ and therefore the dual objective equals $\Tr(\hQMC \rho^*_2) = 2p$ identically.
+
+Finally, for \eqref{eq:excess-decomp}, note that $1 - t = 2(1 - q^2)$ and $(1 - s_c)(1 + s_c) = c^2$, so
+\[
+  (1 - s_c)\Bigl(2(1-cq) - (1+s_c)(1-q^2)\Bigr)
+  \;=\; 2(1-s_c) - 2c(1-s_c)q - c^2(1-q^2)
+  \;=\; \bigl(c q - (1 - s_c)\bigr)^2 \;\ge\; 0,
+\]
+which is formally verified over $\mathbb{Z}$ in Lean~4.36.0 as \texttt{equal\_norm\_beats\_almps25}.
+\end{proof}
+
+\begin{remark}[Why Unequal-Norm Radial Bloch-Ball Shrinkage Does Not Improve $E^*$]\label{rem:unequal}
+If one relaxes the equal-norm constraint to arbitrary radii $r_1 \neq r_2$ (e.g., radial Bloch-ball shrinkage $\vec{r}_i = f(\|g_i\|)\hat{g}_i$), then $D_z = (r_1^2 - r_2^2)/R_+ \neq 0$ forces the fourth Bell-basis component $\ket{\psi^+}$ to be coupled with $\ket{\psi^-}$. In that case, a rank-$\le 2$ ansatz with $\rho_{13} = xz/p, \rho_{23} = yz/p$ violates the sixth single-qubit marginal constraint $\Tr((X_1+X_2)\rho) = 2\sqrt{2}(\rho_{13}+\rho_{23}) = 0$. Solving the exact $4\times 4$ primal-dual SDP with all six Pauli constraints enforced shows that the dual multiplier $c_{x+}$ of $X_1 + X_2$ becomes strictly nonzero whenever $r_1 \neq r_2$ and $t \notin \{\pm 1\}$ (for example, at $(r_1, r_2, t) = (0.95, 0.70, -0.70)$, the true SDP optimum is $1.026456$ versus $1.238608$ without the $X_1+X_2$ constraint). Consequently, radial variation $f(\|g_i\|)$ decreases $\E[E^*]$ relative to constant Bloch radius $r_1 = r_2 = c$, where $D_z = 0$ makes $\Tr((X_1+X_2)\rho^*) = 0$ hold automatically.
+\end{remark}
+
+\section{Uniform-Marginal Pointwise-Realized Matching Reduction}
+
+We now show that assigning the \emph{same} Bloch length $c \in (0,1)$ to every vertex—matched and unmatched alike—simplifies and strengthens the partially entangled matching rounding algorithm.
+
+\begin{lemma}[Universal Nonnegativity of Realized Matching Gain]\label{lem:gain-nonneg}
+For every $c \in (0,1)$ and every $t \in [-1,1]$, the realized matching gain
+\[
+  \Delta_{\mathrm{eq}}(c,t) \;:=\; E^*_{\mathrm{eq}}(c,t) - \frac{1 - c^2 t}{2}
+\]
+is strictly positive. Explicitly, writing $q = \sqrt{(1+t)/2}$ and $s_c = \sqrt{1-c^2}$:
+\begin{align*}
+  \Delta_{\mathrm{eq}}(c,t) &= \frac{(1 - c^2) + 2(1 - cq)^2}{2} \;>\; 0 && \text{if } cq \ge 1 - s_c \text{ (Branch 1)}, \\
+  \Delta_{\mathrm{eq}}(c,t) &= \frac{s_c}{2}\Bigl(3 s_c + 2\bigl((1-s_c) - (1+s_c)q^2\bigr)\Bigr) \;\ge\; \frac{3s_c^2}{2} \;>\; 0 && \text{if } cq < 1 - s_c \text{ (Branch 2)}.
+\end{align*}
+\end{lemma}
+\begin{proof}
+Substitute $t = 2q^2 - 1$ and $c^2 = 1 - s_c^2$. In Branch~1,
+\[
+  4(1-cq) - \bigl(1 - c^2(2q^2-1)\bigr) \;=\; 3 - 4cq + 2c^2 q^2 - c^2 \;=\; (1-c^2) + 2(1-cq)^2 \;>\; 0.
+\]
+In Branch~2, $(1+s_c)q^2 < 1 - s_c$, and
+\begin{align*}
+  2(1+s_c)(1-q^2) - \bigl(1 + (1-s_c^2)(1-2q^2)\bigr)
+  &\;=\; s_c\bigl(2 + s_c - 2(1+s_c)q^2\bigr) \\
+  &\;=\; s_c\bigl(3s_c + 2((1-s_c) - (1+s_c)q^2)\bigr) \;\ge\; 3 s_c^2.
+\end{align*}
+Both identities are formally verified over $\mathbb{Z}$ in Lean~4.36.0\\
+(\texttt{matching\_gain\_branch1\_nonneg} and \texttt{matching\_gain\_branch2\_nonneg}).
+\end{proof}
+
+\paragraph{Algorithm $\mathcal{A}(c)$ (Uniform-Marginal Extremal Partial Matching).}
+Given a graph $G = (V,E,w)$, a level-$2$ Lasserre SDP solution with Cholesky vectors $v_1, \dots, v_n \in S^{n-1}$ satisfying $v_i \cdot v_j = s_{ij}$, and $c \in (0,1)$:
+\begin{enumerate}[nosep]
+  \item Sample an i.i.d.\ standard Gaussian matrix $G_{\mathrm{rnd}} \in \R^{3\times n}$ and set $\hat{g}_i = (G_{\mathrm{rnd}} v_i) / \|G_{\mathrm{rnd}} v_i\| \in S^2$ (almost surely well defined) and $t_{ij} = \hat{g}_i \cdot \hat{g}_j$.
+  \item Assign positive edge weights $u_{ij}(g) := w_{ij}\, \Delta_{\mathrm{eq}}(c, t_{ij}) > 0$ and compute a maximum-weight integral matching $M^*(g)$ of $(G, u(g))$ via Edmonds' polynomial-time algorithm \cite{Edm65}.
+  \item Prepare the tensor-product mixed state
+  \[
+    \rho(g, M^*(g)) \;=\; \bigotimes_{(i,j)\in M^*(g)} \rho^*_{\mathrm{eq}}(c\hat{g}_i, c\hat{g}_j) \;\otimes\; \bigotimes_{i \notin V(M^*(g))} \frac{I + c\,\hat{g}_i \cdot \vec{\sigma}}{2},
+  \]
+  and (optionally) sample an independent eigenstate from the rank-$\le 2$ spectral decomposition of each $1$- and $2$-qubit factor to obtain a \emph{pure} tensor product of $1$- and $2$-qubit states with identical expected energy.
+\end{enumerate}
+
+\begin{theorem}[Uniform-Marginal Pointwise-Realized Reduction]\label{thm:matching}
+Let $d \in (0,1]$ satisfy \eqref{eq:edmonds} (so $d = 1$ under \cite{APS25,BBKL26} and $d = 14/15$ under \cite{GSS25}). Let $F_1(s) := \E[\hat{g}_i \cdot \hat{g}_j]$ and $I_c(s) := \E[E^*_{\mathrm{eq}}(c, \hat{g}_i \cdot \hat{g}_j)]$ for correlated $3$-dimensional Gaussians with correlation $s$. Then $\mathcal{A}(c)$ runs in polynomial time and achieves expected energy
+\begin{equation}\label{eq:alg-lb}
+  \E_g\bigl[\Tr(H_G\,\rho(g, M^*(g)))\bigr]
+  \;\ge\; \sum_{(i,j)\in E} \frac{w_{ij}}{2} \Bigl[ 1 - c^2 F_1(s_{ij}) + d\, z_{ij}\bigl(2 I_c(s_{ij}) - 1 + c^2 F_1(s_{ij})\bigr) \Bigr],
+\end{equation}
+where $z_{ij} = \max\bigl(0, -\frac{1+3s_{ij}}{2}\bigr)$.
+\end{theorem}
+
+\begin{proof}
+Fix any realization $g$ and any matching $M$. Because every vertex $i \in V$ has single-qubit reduced density matrix $\frac{1}{2}(I + c\,\hat{g}_i\cdot\vec{\sigma})$ whether $i$ is matched or unmatched, every unmatched edge $(i,j)\notin M$ has reduced state $\frac{I+c\hat{g}_i\cdot\vec{\sigma}}{2}\otimes\frac{I+c\hat{g}_j\cdot\vec{\sigma}}{2}$ and exact energy $\frac{1 - c^2 t_{ij}}{2}$. Every matched edge $(i,j) \in M$ has exact energy $E^*_{\mathrm{eq}}(c, t_{ij})$. Therefore, with \emph{zero} $\widetilde{S}_0/\widetilde{S}_1$ remainder terms,
+\[
+  \Tr\bigl(H_G\,\rho(g, M^*(g))\bigr)
+  \;=\; \sum_{(i,j)\in E} w_{ij}\,\frac{1 - c^2 t_{ij}}{2} \;+\; \sum_{(i,j)\in M^*(g)} w_{ij}\,\Delta_{\mathrm{eq}}(c, t_{ij}).
+\]
+By Lemma~\ref{lem:gain-nonneg}, $u_{ij}(g) = w_{ij}\Delta_{\mathrm{eq}}(c, t_{ij}) > 0$ for every edge. Applying Edmonds' matching polytope inequality \eqref{eq:edmonds} \emph{pointwise for this fixed realization $g$} yields
+\[
+  \Tr\bigl(H_G\,\rho(g, M^*(g))\bigr)
+  \;\ge\; \sum_{(i,j)\in E} w_{ij}\Bigl[ \frac{1 - c^2 t_{ij}}{2} + d\, z_{ij}\,\Delta_{\mathrm{eq}}(c, t_{ij}) \Bigr].
+\]
+Taking expectations over $g$ and using linearity of expectation directly gives \eqref{eq:alg-lb}, with zero correlation between $M^*(g)$ and unmatched edges and zero surrogate error in $\Delta_{\mathrm{eq}}$.
+\end{proof}
+
+Combining $\mathcal{A}(c)$ with the standard deterministic maximum-weight matching algorithm $\mathrm{MATCH}$ (which places singlets $\ket{\psi^-}$ on a maximum-weight matching of $(G, w)$ and maximally mixed states elsewhere, achieving energy $\ge \sum_{e\in E} \frac{w_e}{2}(1 + 3d z_e)$ \cite{LP24,ALMPS25}) and outputting the higher-energy state yields, for any mixing parameter $\mu \in [0,1]$, worst-case approximation ratio
+\begin{equation}\label{eq:ratio-min}
+  \alpha(c, \mu; d) \;\ge\; \inf_{s \in [-1, 1/3)} R_{c,\mu,d}(s),
+\end{equation}
+where for $s \in [-1, 1/3)$, $y = z(s) = \max(0, -(1+3s)/2)$, and $M_1(s) := -F_1(s)$,
+\begin{equation}\label{eq:R-def}
+  R_{c,\mu,d}(s) \;:=\;
+  \frac{\mu\bigl[ 1 + c^2 M_1(s) + d y\bigl(2 I_c(s) - 1 - c^2 M_1(s)\bigr) \bigr] + (1-\mu)(1 + 3 d y)}{1 - 3s}.
+\end{equation}
+Substituting the Branch-1 excess decomposition $I_c(s) = \frac{1+s_c}{2}(1 + M_1(s)) + B_c(s)$ from \eqref{eq:excess-decomp} simplifies the numerator on $s \in [-1, -1/3]$ (where $1 - 3s = 2(1 + y)$) to
+\begin{equation}\label{eq:R-clean}
+  R_{c,\mu,d}(s) \;=\;
+  \frac{1 + \mu\Bigl[ d\bigl(s_c + 2 B_c(s)\bigr) y + \bigl(c^2 + d s_c(1+s_c) y\bigr) M_1(s) \Bigr] + 3 d (1-\mu) y}{2(1 + y)}.
+\end{equation}
+Crucially, the coefficient $c^2 + d s_c(1+s_c) y$ multiplying $M_1(s)$ is \emph{strictly positive and increasing in $y$}.
+
+\section{Exact 1D Angular Density, Hypergeometric Series, and Monotonicity}
+
+\begin{theorem}[Exact 1D Density and Branch-1 Excess Monotonicity]\label{thm:1d-density}
+Let $g_1, g_2 \sim \mathcal{N}(0, I_3)$ be correlated standard $3$-dimensional Gaussian vectors with $\E[g_1 g_2^\top] = s I_3$ ($s \in (-1,1)$), and let $t = \hat{g}_1 \cdot \hat{g}_2 \in [-1, 1]$. Then:
+\begin{enumerate}[nosep]
+  \item The probability density of $t$ on $(-1,1)$ is
+  \begin{equation}\label{eq:p3d}
+  \begin{aligned}
+    p_s(t) &\;=\; (1 - s^2)^{3/2}\, g(st), \\
+    g(a) &\;=\; \frac{8}{\pi} \int_0^\infty \frac{u^2}{(u^2 - 2au + 1)^3}\, du
+          \;=\; \frac{(1+2a^2)\bigl(\tfrac{\pi}{2} + \arcsin a\bigr) + 3a\sqrt{1-a^2}}{\pi (1 - a^2)^{5/2}}.
+  \end{aligned}
+  \end{equation}
+  \item $g'(a) = \frac{48}{\pi}\int_0^\infty \frac{u^3}{(u^2-2au+1)^4}\,du > 0$ for all $a \in (-1,1)$. Consequently, for every $t \in (0,1]$:
+  \begin{itemize}[nosep]
+    \item $s \mapsto p_s(t)$ is strictly increasing on $[-1, 0]$, so the Branch-1 excess integral $B_c(s) = \int_{t_{\mathrm{crit}}}^1 p_s(t)\,\delta_c(t)\,dt$ is strictly increasing on $[-1, 0]$;
+    \item for every fixed $s \in (-1, 0)$, $t \mapsto p_s(t)$ is strictly decreasing on $(0,1]$, while $t \mapsto \delta_c(t)$ is strictly increasing on $[t_{\mathrm{crit}}, 1]$.
+  \end{itemize}
+  \item The correlation $F_1(s) = \E[t]$ satisfies the exact hypergeometric expansion \cite{GP19,PT22}
+  \begin{equation}\label{eq:hypergeom}
+    M_1(-x) \;=\; -F_1(-x) \;=\; \frac{8}{3\pi}\, x\, {}_2F_1\!\left(\tfrac{1}{2}, \tfrac{1}{2}; \tfrac{5}{2}; x^2\right)
+    \;=\; \sum_{m=0}^\infty C_{2m+1}\, x^{2m+1},
+  \end{equation}
+  where $C_1 = \frac{8}{3\pi}$ and $C_{2m+3} = C_{2m+1}\frac{(2m+1)^2}{(2m+2)(2m+5)} > 0$. In particular, $x \mapsto M_1(-x)$ is strictly increasing and strictly convex on $[0,1]$, and $0 \le F_1(s) \le s < 3s$ for all $s \in (0, 1/3)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In spherical coordinates $(r_1, r_2, \theta)$ with $t = \cos\theta$, the joint density of $(r_1, r_2, t)$ is
+\[
+  \frac{1}{\pi (1-s^2)^{3/2}}\, r_1^2 r_2^2\, \exp\!\left(-\frac{r_1^2 + r_2^2 - 2 s t r_1 r_2}{2(1-s^2)}\right).
+\]
+Setting $r_2 = u r_1$ ($u \in (0,\infty)$, $dr_2 = r_1 du$) and integrating over $r_1 \in (0,\infty)$ using $\int_0^\infty r_1^5 e^{-A r_1^2}\,dr_1 = \frac{1}{A^3}$ with $A = \frac{1 + u^2 - 2 a u}{2(1-s^2)}$ ($a = st$) directly yields
+\[
+  p_s(t) \;=\; \frac{8}{\pi}(1 - s^2)^{3/2} \int_0^\infty \frac{u^2}{(u^2 - 2au + 1)^3}\, du.
+\]
+Substituting $u = a + b \tan\varphi$ ($b = \sqrt{1-a^2}$, $\varphi \in (-\arcsin a, \pi/2)$) evaluates the elementary integral in closed form as \eqref{eq:p3d}. Differentiating the integral representation with respect to $a \in (-1,1)$ gives $g'(a) = \frac{48}{\pi}\int_0^\infty \frac{u^3}{(u^2-2au+1)^4}\,du > 0$. Since both $(1-s^2)^{3/2}$ and $a = st$ strictly increase with $s \in [-1,0]$ for every $t > 0$, $s \mapsto p_s(t)$ and $B_c(s)$ strictly increase on $[-1,0]$. At fixed $s < 0$, $a = st$ strictly decreases with $t$, so $t \mapsto p_s(t)$ strictly decreases on $(0,1]$, while $\delta_c'(t) > 0$ on $(t_{\mathrm{crit}},1)$ directly from \eqref{eq:excess-decomp}. Finally, \eqref{eq:hypergeom} is the classical $3$-dimensional Grothendieck--Bri\"et--de Oliveira Filho--Vallentin formula \cite{GP19,PT22}; positivity of every $C_{2m+1}$ implies convexity on $[0,1]$, and $F_1(s) \le F_1(1) s = s < 3s$ on $(0,1/3)$.
+\end{proof}
+
+\section{Zero-Float Global Certification and Lean 4.36.0 Verification}
+
+We choose the Pythagorean triple $(999, 320, 1049)$ ($999^2 + 320^2 = 1049^2$), giving exact rational parameters:
+\begin{align*}
+  c &\;=\; \frac{999}{1049} \;\approx\; 0.952336, &
+  s_c &\;=\; \sqrt{1 - c^2} \;=\; \frac{320}{1049}, \\
+  q_{\mathrm{crit}} &\;=\; \frac{1 - s_c}{c} \;=\; \frac{27}{37}, &
+  t_{\mathrm{crit}} &\;=\; 2q_{\mathrm{crit}}^2 - 1 \;=\; \frac{89}{1369}.
+\end{align*}
+
+\begin{theorem}[Certified World-Record Approximation Ratios for Quantum Max-Cut]\label{thm:main}
+With $c = 999/1049$, the polynomial-time algorithm taking the better of $\mathcal{A}(c)$ and $\mathrm{MATCH}$ prepares a tensor product of $1$- and $2$-qubit pure states achieving:
+\begin{enumerate}[nosep]
+  \item Under the \cite{APS25,BBKL26} matching polytope bound ($d = 1$, $\mu = \frac{9}{10}$):
+  \[
+    \alpha \;\ge\; \frac{61480}{100000} \;=\; \mathbf{0.61480}
+    \qquad (\text{exact value } 0.61480910,\text{ certified floor } 0.614800991).
+  \]
+  \item Under the \cite{GSS25} level-$2$ Lasserre matching bound ($d = \frac{14}{15}$, $\mu = \frac{879}{1000}$):
+  \[
+    \alpha \;\ge\; \frac{61184}{100000} \;=\; \mathbf{0.61184}
+    \qquad (\text{exact value } 0.61185072,\text{ certified floor } 0.611841087).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We partition $s \in [-1, 1/3)$ into three regimes and verify each unconditionally in integer arithmetic (scale $Q = 10^{15}$) and in the Lean~4.36.0 kernel:
+
+\medskip\noindent\textbf{Regime 1: $s \in [0, 1/3)$.}
+Here $y = 0$, $0 \le F_1(s) \le s < 3s$, and $c^2 < 1$, so $R_{c,\mu,d}(s) = \frac{1 - \mu c^2 F_1(s)}{1 - 3s} \ge \frac{1 - F_1(s)}{1 - 3s} \ge 1$ (\texttt{cert\_positive\_d1}, \texttt{cert\_positive\_d14}).
+
+\medskip\noindent\textbf{Regime 2: $s \in [-1/3, 0]$.}
+Here $y = 0$ and $x = -s \in [0, 1/3]$. Dropping all higher-order positive terms of \eqref{eq:hypergeom} yields the linear bound $M_1(-x) \ge C_1 x$. Since $\mu c^2 C_1 < 3$, the linear-fractional lower bound $\frac{1 + \mu c^2 C_1 x}{1 + 3x}$ is strictly decreasing on $[0, 1/3]$ and attains its minimum at $x = 1/3$:
+\[
+  R_{c,\mu,d}(s) \;\ge\; \frac{1 + \mu c^2 C_1 / 3}{2}
+  \;\ge\;
+  \begin{cases}
+    0.615475571 > 0.61480 & (d = 1,\; \mu = 9/10), \\
+    0.612781141 > 0.61184 & (d = 14/15,\; \mu = 879/1000),
+  \end{cases}
+\]
+kernel-verified in Lean~4.36.0 via \texttt{middle\_s\_regime\_exact} (\texttt{cert\_middle\_d1}, \texttt{cert\_middle\_d14}).
+
+\medskip\noindent\textbf{Regime 3: $s \in [-1, -1/3]$.}
+We cover $[-1, -1/3]$ by $18$ contiguous subintervals $[s_a, s_b]$ with $s_a^{(0)} = -1$, $s_a^{(k)} = s_b^{(k-1)}$, and $s_b^{(17)} = -333333333333333/10^{15} > -1/3$ (strict overlap at $-1/3$, zero boundary gap). On each subinterval $[s_a, s_b]$ with $y = -(1+3s)/2 \in [y_{\mathrm{lo}}, y_{\mathrm{hi}}]$:
+\begin{enumerate}[nosep]
+  \item By Theorem~\ref{thm:1d-density}(2), $B_c(s) \ge B_c(s_a) \ge B_{\mathrm{lo}}$, where on $[-1, -0.72]$ the trivial bound $B_{\mathrm{lo}} = 0$ already suffices, and on $[-0.72, -1/3]$ ($N_t \in \{128, 512, 2048\}$),
+  \[
+    B_c(s_a) \;\ge\; \sum_{j=0}^{N_t - 1} (t_{j+1} - t_j)\, p_{s_a}(t_{j+1})\, \delta_c(t_j) \;\ge\; B_{\mathrm{lo}},
+  \]
+  computed with outward-rounded $128$-bit integer interval arithmetic (Machin's formula for $\pi$, half-angle $\arcsin(-x) = -2\arctan(x/(1+\sqrt{1-x^2}))$ with alternating Leibniz remainders).
+  \item By convexity of \eqref{eq:hypergeom} at $x = -s_b$, using the $16$-term rational partial sums $M_{1,\mathrm{lo}} \le M_1(s_b)$ and $M'_{1,\mathrm{lo}} \le M'_1(s_b)$,
+  \[
+    M_1(s) \;\ge\; M_{1,\mathrm{lo}} + \tfrac{2}{3} M'_{1,\mathrm{lo}}\, (y - y_{\mathrm{lo}}) \qquad \forall s \in [s_a, s_b].
+  \]
+  \item Lower-bounding the positive coefficient of $(y - y_{\mathrm{lo}}) \ge 0$ in \eqref{eq:R-clean} by $c^2 + d s_c(1+s_c) y_{\mathrm{lo}}$ produces an \emph{exact affine} numerator $A_0 + A_1 y$:
+  \[
+    R_{c,\mu,d}(s) \;\ge\; \frac{A_0 + A_1 y}{2(1 + y)}
+    \;\ge\; \min\!\left(\frac{A_0 + A_1 y_{\mathrm{lo}}}{2(1 + y_{\mathrm{lo}})},\; \frac{A_0 + A_1 y_{\mathrm{hi}}}{2(1 + y_{\mathrm{hi}})}\right)
+  \]
+  by the M\"obius linear-fractional endpoint lemma (\texttt{mobius\_endpoint\_lemma} in Lean~4.36.0).
+\end{enumerate}
+The pure-integer C99 certifier \texttt{c/cert\_qmc\_1d.c} ($0$ \texttt{float}, $0$ \texttt{double}, $0$ \texttt{<math.h>}) produces the $18$-segment certificate \texttt{cert\_final.json} in $0.082\,\mathrm{s}$, which is independently verified by:
+\begin{itemize}[nosep]
+  \item \texttt{python/verify\_zero\_float.py} (AST-audited pure \texttt{int}/\texttt{Fraction} arithmetic, checking all $16$ hypergeometric coefficients, exact Theorem~1 primal/dual witnesses, contiguity, and every M\"obius inequality);
+  \item \texttt{python/verify\_mpmath\_iv.py} ($100$-bit \texttt{mpmath.iv} and $25$-digit \texttt{mpmath.quad} confirming $B_{\mathrm{lo}} < B_c(s_a)$ on all $18$ segments);
+  \item $13$ adversarial negative-control tests in \texttt{python/test\_adversarial.py}; and
+  \item the standalone \texttt{Init}-only Lean~4.36.0 library \texttt{QmcBlochBall} ($19$ theorems, \texttt{warningAsError = true}, $0$ \texttt{sorry}, $0$ \texttt{native\_decide}, $0$ \texttt{Lean.ofReduceBool}).
+\end{itemize}
+\end{proof}
+
+\begin{table}[ht]
+\centering\small
+\caption{Comparison of polynomial-time worst-case approximation ratios for Quantum Max-Cut on general positively edge-weighted graphs ($C_{50}$). All bounds prepare a tensor product of $1$- and $2$-qubit states.}
+\label{tab:comparison}
+\smallskip
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Algorithm / Framework & Matching Bound & Exact Value & Certified \\
+\midrule
+Gharibian--Parekh \cite{GP19} (product states) & None & $0.498$ & --- \\
+Parekh--Thompson \cite{PT21} / Lee--Parekh \cite{LP24} & $d = 1/2 \to 2/3$ & $0.531 \to 0.599$ & --- \\
+Gribling--Sinjorgo--Sotirov \cite{GSS25} (general) & $d = 14/15$ & $0.60328$ & --- \\
+Apte--Lee--Marwaha--Parekh--Sud \cite{ALMPS25} & $d = 14/15$ \cite{GSS25} & $0.611324$ & --- \\
+\textbf{This work} ($\mathcal{A}(\tfrac{999}{1049})+\mathrm{MATCH}$, $\mu=\tfrac{879}{1000}$) & $d = 14/15$ \cite{GSS25} & $\mathbf{0.611851}$ & $\mathbf{0.61184}$ \\
+\midrule
+Gribling--Sinjorgo--Sotirov \cite{GSS25} (triangle-free) & Triangle-free & $0.61383$ & --- \\
+\cite{ALMPS25} + \cite{APS25} + \cite{BBKL26} & $d = 1$ \cite{BBKL26} & $0.614277$ & --- \\
+\textbf{This work} ($\mathcal{A}(\tfrac{999}{1049})+\mathrm{MATCH}$, $\mu=\tfrac{9}{10}$) & $d = 1$ \cite{BBKL26} & $\mathbf{0.614809}$ & $\mathbf{0.61480}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Open Problems}
+Our exact equal-norm two-qubit theorem (Theorem~\ref{thm:two-qubit}) exhausts the optimal $2$-qubit marginal-preserving singlet energy on uniform Bloch spheres, while Remark~\ref{rem:unequal} reveals that unequal-norm radial variation is penalized by the active $\Tr((X_1+X_2)\rho) = 0$ constraint. Pushing $C_{50}$ further toward the $5/8 = 0.625$ structural ceiling \cite{APS25,BBKL26} therefore points cleanly to three concrete open directions:
+\begin{enumerate}[nosep]
+  \item \textbf{Three-qubit marginal-preserving extremal states:} Replace $2$-qubit matchings by vertex-disjoint $3$-qubit star or path packings, optimizing $\Tr((h_{12}+h_{13})\rho_{123})$ subject to uniform single-qubit Bloch marginals $c\hat{g}_1, c\hat{g}_2, c\hat{g}_3$.
+  \item \textbf{Non-Gaussian / coupled $SO(3)$-equivariant product rounding:} Determine whether a non-Gaussian spherical rounding map from SDP vectors $v_i \in S^{n-1}$ to $\hat{r}_i \in S^2$ increases the convex expectation $\E[E^*_{\mathrm{eq}}(c, \hat{r}_i\cdot\hat{r}_j)]$ near the bottleneck $s \approx -0.42$ without losing too much correlation $-F(s)$ at $s = -1/3$.
+  \item \textbf{Tighter $k$-qubit local SDP hierarchies beyond matching polytopes:} Combining the \cite{BBKL26} token-graph spectral bounds with higher-order star/odd-cycle entanglement monogamy inequalities to narrow the gap between $0.614809$ and $5/8 = 0.625$.
+\end{enumerate}
+
+\begin{thebibliography}{10}
+
+\bibitem{ALMPS25}
+A.~Apte, E.~Lee, K.~Marwaha, O.~Parekh, and J.~Sud,
+\emph{Improved Algorithms for Quantum MaxCut via Partially Entangled Matchings},
+33rd Annual European Symposium on Algorithms (ESA 2025), LIPIcs \textbf{351}, 101:1--101:14, \texttt{arXiv:2504.15276} (2025).
+
+\bibitem{APS25}
+A.~Apte, O.~Parekh, and J.~Sud,
+\emph{Conjectured Bounds for 2-Local Hamiltonians via Token Graphs},
+\texttt{arXiv:2506.03441} (2025).
+
+\bibitem{BBKL26}
+A.~Bakshi, A.~Basu, P.~K.~Kothari, and A.~Li,
+\emph{Sharp Bounds on the Eigenvalues of Kikuchi Graphs and Applications to Quantum Max Cut},
+\texttt{arXiv:2605.14994} (2026).
+
+\bibitem{Edm65}
+J.~Edmonds,
+\emph{Maximum matching and a polyhedron with 0,1-vertices},
+J.~Res.\ Nat.\ Bur.\ Standards Sect.~B \textbf{69B} (1965), 125--130.
+
+\bibitem{GP19}
+S.~Gharibian and O.~Parekh,
+\emph{Almost Optimal Classical Approximation Algorithms for a Quantum Generalization of Max-Cut},
+APPROX/RANDOM 2019, LIPIcs \textbf{145}, 31:1--31:17 (2019).
+
+\bibitem{GSS25}
+S.~Gribling, L.~Sinjorgo, and R.~Sotirov,
+\emph{Improved approximation ratios for the Quantum Max-Cut problem on general, triangle-free and bipartite graphs},
+\texttt{arXiv:2504.11120} (2025).
+
+\bibitem{King23}
+R.~King,
+\emph{An Improved Approximation Algorithm for Quantum Max-Cut},
+Quantum \textbf{7} (2023), 1180, \texttt{arXiv:2209.02589}.
+
+\bibitem{LP24}
+E.~Lee and O.~Parekh,
+\emph{An improved Quantum Max Cut approximation via Maximum Matching},
+\texttt{arXiv:2401.03616} (2024).
+
+\bibitem{PT21}
+O.~Parekh and K.~Thompson,
+\emph{Application of the Level-2 Quantum Lasserre Hierarchy in Quantum Approximation Algorithms},
+ICALP 2021, LIPIcs \textbf{198}, 102:1--102:20 (2021).
+
+\bibitem{PT22}
+O.~Parekh and K.~Thompson,
+\emph{An Optimal Product-State Approximation for 2-Local Quantum Hamiltonians with Positive Terms},
+\texttt{arXiv:2206.08342} (2022).
+
+\end{thebibliography}
+\end{document}
